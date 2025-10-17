@@ -33,14 +33,22 @@ def is_online(ip):
 
 if __name__ == "__main__":
     offline_devices = set()
+    offline_since = {}
     while True:
         for ip, name in DEVICES.items():
             if is_online(ip):
                 if ip in offline_devices:
                     send_telegram("✅ {} ({}) is back online.".format(ip, name))
                     offline_devices.remove(ip)
+                    offline_since.pop(ip, None)
             else:
                 if ip not in offline_devices:
                     send_telegram("⚠️ {} ({}) is DOWN!".format(ip, name))
                     offline_devices.add(ip)
+                    offline_since[ip] = time.time()
+                else:
+                    down_time = time.time() - offline_since[ip]
+                    if down_time > LONGOUTAGE:
+                      send_telegram(f"⏰ {ip} ({name}) has been offline for over 30 minutes.")
+                      offline_since[ip] = time.time() + 999999
         time.sleep(PING_INTERVAL)
